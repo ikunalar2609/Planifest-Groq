@@ -254,27 +254,31 @@ def generate_pdf(data: dict, project_name: str) -> bytes:
     pdf = PlanPDF(project_name)
     pdf.add_page()
 
-    # ── Cover title
-    pdf.set_font("Helvetica", "B", 26)
+    # usable width
+    W = pdf.w - pdf.l_margin - pdf.r_margin  # ~170mm on A4
+
+    # ── Cover title ──────────────────────────────────────────────────────────
+    pdf.set_font("Helvetica", "B", 22)
     pdf.set_text_color(17, 17, 17)
-    pdf.cell(0, 12, "Planifest", ln=True)
+    pdf.cell(0, 10, "Planifest", ln=True)
 
-    pdf.set_font("Helvetica", "", 13)
+    pdf.set_font("Helvetica", "", 11)
     pdf.set_text_color(80, 80, 80)
-    pdf.cell(0, 8, _safe(f"Project Plan  |  {project_name}"), ln=True)
-    pdf.ln(4)
+    pdf.cell(0, 7, _safe(f"Project Plan  |  {project_name}"), ln=True)
+    pdf.ln(3)
 
-    # thin rule
     pdf.set_draw_color(220, 220, 220)
     pdf.set_line_width(0.4)
     pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
     pdf.ln(8)
 
     plan_colors = [
-        (37, 99, 235),    # blue  – Essential
-        (6, 182, 212),    # cyan  – Professional
-        (139, 92, 246),   # purple – Enterprise
+        (37,  99,  235),   # blue   – Essential
+        (6,   182, 212),   # cyan   – Professional
+        (139, 92,  246),   # purple – Enterprise
     ]
+
+    total_plans = len(data.get("plans", []))
 
     for idx, plan in enumerate(data.get("plans", [])):
         estimates = plan.get("estimates", {})
@@ -282,122 +286,122 @@ def generate_pdf(data: dict, project_name: str) -> bytes:
         resources = plan.get("resources", {})
         color     = plan_colors[idx % len(plan_colors)]
 
-        # ── Plan name bar
+        # ── Plan name bar ────────────────────────────────────────────────────
         pdf.set_fill_color(*color)
         pdf.set_text_color(255, 255, 255)
-        pdf.set_font("Helvetica", "B", 13)
-        pdf.cell(0, 10, _safe(f"  {plan.get('name', 'Plan')}"), ln=True, fill=True)
+        pdf.set_font("Helvetica", "B", 12)
+        pdf.cell(W, 9, _safe(f"  {plan.get('name', 'Plan')}"), ln=True, fill=True)
         pdf.ln(3)
 
-        # ── Description
-        pdf.set_font("Helvetica", "", 10)
+        # ── Description ──────────────────────────────────────────────────────
+        pdf.set_font("Helvetica", "", 9)
         pdf.set_text_color(80, 80, 80)
-        pdf.multi_cell(0, 6, _safe(plan.get("description", "")))
-        pdf.ln(4)
+        pdf.multi_cell(W, 5, _safe(plan.get("description", "")))
+        pdf.ln(3)
 
-        # ── Estimates grid (4 boxes side by side)
-        labels = ["Total Cost", "Effort", "Team Size", "Complexity"]
-        values = [
-            estimates.get("total_cost_usd", "-"),
-            estimates.get("effort_hours",   "-"),
-            estimates.get("team_size",      "-"),
-            estimates.get("complexity",     "-"),
+        # ── Estimates — 2 rows x 2 cols (avoids too-narrow columns) ─────────
+        est_items = [
+            ("Total Cost",  estimates.get("total_cost_usd", "-")),
+            ("Effort",      estimates.get("effort_hours",   "-")),
+            ("Team Size",   estimates.get("team_size",      "-")),
+            ("Complexity",  estimates.get("complexity",     "-")),
         ]
-        col_w   = (pdf.w - pdf.l_margin - pdf.r_margin) / 4
-        box_h   = 16
+        col_w = W / 2   # two columns — always enough space
+        row_h = 14
 
-        for i, (lbl, val) in enumerate(zip(labels, values)):
-            x = pdf.l_margin + i * col_w
-            y = pdf.get_y()
+        for row in range(2):
+            y_start = pdf.get_y()
+            for col in range(2):
+                i   = row * 2 + col
+                lbl = est_items[i][0]
+                val = est_items[i][1]
+                x   = pdf.l_margin + col * col_w
 
-            pdf.set_xy(x, y)
-            pdf.set_fill_color(249, 250, 251)
-            pdf.set_draw_color(220, 220, 220)
-            pdf.set_line_width(0.3)
-            pdf.rect(x, y, col_w - 1, box_h, style="FD")
+                # box background
+                pdf.set_fill_color(249, 250, 251)
+                pdf.set_draw_color(220, 220, 220)
+                pdf.set_line_width(0.3)
+                pdf.rect(x, y_start, col_w - 2, row_h, style="FD")
 
-            # label
-            pdf.set_xy(x + 2, y + 2)
-            pdf.set_font("Helvetica", "", 7)
-            pdf.set_text_color(140, 140, 140)
-            pdf.cell(col_w - 3, 4, lbl.upper())
+                # label
+                pdf.set_xy(x + 3, y_start + 2)
+                pdf.set_font("Helvetica", "", 7)
+                pdf.set_text_color(140, 140, 140)
+                pdf.cell(col_w - 6, 4, lbl.upper())
 
-            # value
-            pdf.set_xy(x + 2, y + 7)
-            pdf.set_font("Helvetica", "B", 9)
-            pdf.set_text_color(17, 17, 17)
-            pdf.cell(col_w - 3, 6, _safe(val))
+                # value
+                pdf.set_xy(x + 3, y_start + 7)
+                pdf.set_font("Helvetica", "B", 9)
+                pdf.set_text_color(17, 17, 17)
+                pdf.cell(col_w - 6, 5, _safe(val))
 
-        pdf.ln(box_h + 4)
+            pdf.set_y(y_start + row_h + 1)
 
-        # ── Timeline section
-        pdf.set_font("Helvetica", "B", 9)
+        pdf.ln(5)
+
+        # ── Timeline ─────────────────────────────────────────────────────────
+        pdf.set_font("Helvetica", "B", 8)
         pdf.set_text_color(140, 140, 140)
-        pdf.cell(0, 6, "TIMELINE", ln=True)
-        pdf.set_draw_color(240, 240, 240)
+        pdf.cell(W, 5, "TIMELINE", ln=True)
+
+        pdf.set_draw_color(230, 230, 230)
         pdf.set_line_width(0.3)
         pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
-        pdf.ln(3)
+        pdf.ln(4)
 
         for step in timeline:
-            # dot
+            # bullet dot
             pdf.set_fill_color(17, 17, 17)
-            cx = pdf.l_margin + 2
-            cy = pdf.get_y() + 3
-            pdf.ellipse(cx, cy, 2, 2, style="F")
+            pdf.ellipse(pdf.l_margin + 1, pdf.get_y() + 2, 2, 2, style="F")
 
-            # phase name + detail
-            pdf.set_xy(pdf.l_margin + 7, pdf.get_y())
+            # phase (bold) on its own line
+            pdf.set_x(pdf.l_margin + 6)
             pdf.set_font("Helvetica", "B", 9)
             pdf.set_text_color(17, 17, 17)
-            phase_text = _safe(step.get("phase", ""))
-            pdf.cell(50, 5, phase_text)
+            pdf.cell(W - 6, 5, _safe(step.get("phase", "")), ln=True)
 
-            pdf.set_font("Helvetica", "", 9)
+            # detail
+            pdf.set_x(pdf.l_margin + 6)
+            pdf.set_font("Helvetica", "", 8)
             pdf.set_text_color(80, 80, 80)
-            detail_text = _safe(step.get("detail", ""))
-            pdf.multi_cell(0, 5, detail_text)
+            pdf.multi_cell(W - 6, 4, _safe(step.get("detail", "")))
 
-            # duration tag
-            pdf.set_font("Helvetica", "I", 8)
+            # duration
+            pdf.set_x(pdf.l_margin + 6)
+            pdf.set_font("Helvetica", "I", 7)
             pdf.set_text_color(140, 140, 140)
-            pdf.set_x(pdf.l_margin + 7)
-            pdf.cell(0, 4, _safe(step.get("duration", "")), ln=True)
+            pdf.cell(W - 6, 4, _safe(step.get("duration", "")), ln=True)
             pdf.ln(1)
 
         pdf.ln(3)
 
-        # ── Resources section
-        pdf.set_font("Helvetica", "B", 9)
+        # ── Resources ────────────────────────────────────────────────────────
+        pdf.set_font("Helvetica", "B", 8)
         pdf.set_text_color(140, 140, 140)
-        pdf.cell(0, 6, "RESOURCES", ln=True)
-        pdf.set_draw_color(240, 240, 240)
+        pdf.cell(W, 5, "RESOURCES", ln=True)
+
+        pdf.set_draw_color(230, 230, 230)
         pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
-        pdf.ln(3)
+        pdf.ln(4)
 
-        res_sections = [
-            ("Roles",  resources.get("roles",  [])),
-            ("Tools",  resources.get("tools",  [])),
-            ("Skills", resources.get("skills", [])),
-        ]
-
-        for res_label, items in res_sections:
+        for res_label, key in [("Roles", "roles"), ("Tools", "tools"), ("Skills", "skills")]:
+            items = resources.get(key, [])
             pdf.set_font("Helvetica", "B", 8)
             pdf.set_text_color(17, 17, 17)
-            pdf.cell(20, 5, res_label + ":")
+            pdf.set_x(pdf.l_margin)
+            pdf.cell(18, 5, res_label + ":")
 
             pdf.set_font("Helvetica", "", 8)
             pdf.set_text_color(80, 80, 80)
-            pdf.multi_cell(0, 5, _safe("  |  ".join(items)))
+            pdf.multi_cell(W - 18, 5, _safe("  |  ".join(items)))
 
-        pdf.ln(6)
+        pdf.ln(5)
 
-        # divider between plans
-        if idx < len(data.get("plans", [])) - 1:
+        # ── Divider between plans ─────────────────────────────────────────────
+        if idx < total_plans - 1:
             pdf.set_draw_color(200, 200, 200)
             pdf.set_line_width(0.5)
             pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
             pdf.ln(8)
 
-    # Return as bytes
     return bytes(pdf.output())
