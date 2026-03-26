@@ -12,9 +12,6 @@ load_dotenv()
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-
-# ─── Groq API ─────────────────────────────────────────────────────────────────
-
 def call_groq(prompt: str) -> str:
     """Send prompt to Groq and return raw response text."""
     client = Groq(api_key=GROQ_API_KEY)
@@ -157,8 +154,6 @@ def generate_plan(name: str, tech: str, start: str, duration: str, desc: str) ->
     return parse_plan(raw)
 
 
-# ─── CSV Export ───────────────────────────────────────────────────────────────
-
 def generate_csv(data: dict, project_name: str) -> bytes:
     """
     Convert plans dict into a flat CSV file.
@@ -204,7 +199,6 @@ def generate_csv(data: dict, project_name: str) -> bytes:
     return output.getvalue().encode("utf-8")
 
 
-# ─── PDF Export ───────────────────────────────────────────────────────────────
 
 def _safe(text: str) -> str:
     """Replace characters that latin-1 cannot encode so fpdf doesn't crash."""
@@ -257,7 +251,6 @@ def generate_pdf(data: dict, project_name: str) -> bytes:
     # usable width
     W = pdf.w - pdf.l_margin - pdf.r_margin  # ~170mm on A4
 
-    # ── Cover title ──────────────────────────────────────────────────────────
     pdf.set_font("Helvetica", "B", 22)
     pdf.set_text_color(17, 17, 17)
     pdf.cell(0, 10, "Planifest", ln=True)
@@ -286,20 +279,17 @@ def generate_pdf(data: dict, project_name: str) -> bytes:
         resources = plan.get("resources", {})
         color     = plan_colors[idx % len(plan_colors)]
 
-        # ── Plan name bar ────────────────────────────────────────────────────
         pdf.set_fill_color(*color)
         pdf.set_text_color(255, 255, 255)
         pdf.set_font("Helvetica", "B", 12)
         pdf.cell(W, 9, _safe(f"  {plan.get('name', 'Plan')}"), ln=True, fill=True)
         pdf.ln(3)
 
-        # ── Description ──────────────────────────────────────────────────────
         pdf.set_font("Helvetica", "", 9)
         pdf.set_text_color(80, 80, 80)
         pdf.multi_cell(W, 5, _safe(plan.get("description", "")))
         pdf.ln(3)
 
-        # ── Estimates — 2 rows x 2 cols (avoids too-narrow columns) ─────────
         est_items = [
             ("Total Cost",  estimates.get("total_cost_usd", "-")),
             ("Effort",      estimates.get("effort_hours",   "-")),
@@ -339,7 +329,6 @@ def generate_pdf(data: dict, project_name: str) -> bytes:
 
         pdf.ln(5)
 
-        # ── Timeline ─────────────────────────────────────────────────────────
         pdf.set_font("Helvetica", "B", 8)
         pdf.set_text_color(140, 140, 140)
         pdf.cell(W, 5, "TIMELINE", ln=True)
@@ -375,7 +364,6 @@ def generate_pdf(data: dict, project_name: str) -> bytes:
 
         pdf.ln(3)
 
-        # ── Resources ────────────────────────────────────────────────────────
         pdf.set_font("Helvetica", "B", 8)
         pdf.set_text_color(140, 140, 140)
         pdf.cell(W, 5, "RESOURCES", ln=True)
@@ -397,7 +385,6 @@ def generate_pdf(data: dict, project_name: str) -> bytes:
 
         pdf.ln(5)
 
-        # ── Divider between plans ─────────────────────────────────────────────
         if idx < total_plans - 1:
             pdf.set_draw_color(200, 200, 200)
             pdf.set_line_width(0.5)
