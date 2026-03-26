@@ -1,7 +1,6 @@
 import streamlit as st
 from app import generate_plan, generate_csv, generate_pdf
 
-# ─── Page Config ─────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title="Planifest",
     page_icon="✦",
@@ -9,7 +8,6 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# ─── CSS ─────────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -239,7 +237,6 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# ─── Form ────────────────────────────────────────────────────────────────────
 project_name = st.text_input("Project Name", placeholder="e.g., E-commerce Rebrand")
 
 tech_prefs = [
@@ -278,7 +275,6 @@ project_desc = st.text_area(
 generate = st.button("Generate Project Plan")
 
 
-# ─── Render Plans ─────────────────────────────────────────────────────────────
 def render_plans(data: dict, proj_name: str):
     plans = data.get("plans", [])
     if not plans:
@@ -292,7 +288,6 @@ def render_plans(data: dict, proj_name: str):
     <div class="out-sub">AI-generated execution strategies tailored to your project.</div>
     """, unsafe_allow_html=True)
 
-    # ── Download bar ──────────────────────────────────────────────────────────
     st.markdown('<div class="download-bar"><div class="download-bar-title">⬇ Export Your Plans</div>', unsafe_allow_html=True)
 
     dl1, dl2 = st.columns(2)
@@ -318,7 +313,6 @@ def render_plans(data: dict, proj_name: str):
     st.markdown('</div>', unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # ── Plan cards ────────────────────────────────────────────────────────────
     for plan in plans:
         estimates = plan.get("estimates", {})
         tl        = plan.get("timeline", [])
@@ -380,8 +374,6 @@ def render_plans(data: dict, proj_name: str):
 
         st.markdown('</div>', unsafe_allow_html=True)
 
-
-# ─── On Generate ──────────────────────────────────────────────────────────────
 if generate:
     if not project_name.strip():
         st.warning("Please enter a project name.")
